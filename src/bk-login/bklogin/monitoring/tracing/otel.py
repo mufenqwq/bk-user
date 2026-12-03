@@ -63,22 +63,25 @@ class LazyBatchSpanProcessor(BatchSpanProcessor):
             self._max_queue_size, self._schedule_delay_millis, self._max_export_batch_size
         )
 
-    @property  # type: ignore[override]
+    @property
     def _batch_processor(self) -> BatchProcessor:
         # Double check
         if not self._batch_processor_initialized:
             with self._lock:
                 if not self._batch_processor_initialized:
-                    self._inner_batch_processor = BatchProcessor(
-                        exporter=self._span_exporter,
+                    super().__init__(
+                        span_exporter=self._span_exporter,
+                        max_queue_size=self._max_queue_size,
                         schedule_delay_millis=self._schedule_delay_millis,
                         max_export_batch_size=self._max_export_batch_size,
                         export_timeout_millis=self._export_timeout_millis,
-                        max_queue_size=self._max_queue_size,
-                        exporting="Span",
                     )
                     self._batch_processor_initialized = True
         return self._inner_batch_processor  # type: ignore[return-value]
+
+    @_batch_processor.setter
+    def _batch_processor(self, value: BatchProcessor) -> None:
+        self._inner_batch_processor = value
 
 
 def setup_trace_config():
